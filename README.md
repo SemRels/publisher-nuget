@@ -9,7 +9,7 @@ arguments. HTTPS is required and redirects are not followed.
 ```yaml
 plugins:
   - uses: "@semrel/publisher-nuget"
-    phase: publish
+    phase: release
     args:
       file: dist/example.nupkg
       source: https://api.nuget.org/v3/index.json
