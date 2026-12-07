@@ -26,6 +26,14 @@ matching `SEMREL_VERSION` or `SEMREL_NEXT_VERSION`, after stripping a leading
 access; it does not check remote availability or credentials. Symbol packages
 are not published separately.
 
+## Installation
+
+```sh
+semrel plugin install @semrel/publisher-nuget
+```
+
+This installs the binary from the registry and records its checksums in `.semrel.lock`. See the [plugin documentation](https://www.semrel.io/plugins/publishers/publisher-nuget/) for configuration, prerequisites, and dry-run behavior.
+
 ## Development
 
 ```sh
