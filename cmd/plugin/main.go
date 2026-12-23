@@ -9,38 +9,56 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 
 	"github.com/SemRels/publisher-nuget/internal/plugin"
+	"github.com/SemRels/semrel-api/sdk"
 )
 
+const (
+	pluginName          = "publisher-nuget"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
-	os.Exit(run(os.Stdout, os.Stderr, os.Getenv, func(ctx context.Context, cfg plugin.Config, path string) error {
-		return plugin.Publish(ctx, cfg, path, http.DefaultClient)
-	}))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Publisher:      newPublisherServer(),
+	})
 }
 
-func run(stdout, stderr io.Writer, getenv func(string) string, execute func(context.Context, plugin.Config, string) error) int {
-	_, _ = fmt.Fprintln(stderr, "plugin_schema_version=1")
+func publish(ctx context.Context, cfg plugin.Config, path string) error {
+	return plugin.Publish(ctx, cfg, path, http.DefaultClient)
+}
+
+// run publishes the NuGet package and returns the exit code and, after a
+// real publication, the published package as "<id>@<version>".
+func run(stdout, stderr io.Writer, getenv func(string) string, execute func(context.Context, plugin.Config, string) error) (int, []string) {
+	_, _ = fmt.Fprintf(stderr, "plugin_schema_version=%d\n", pluginSchemaVersion)
 	cfg, err := plugin.LoadConfig(getenv)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "publisher-nuget: %v\n", err)
-		return 1
+		return 1, nil
 	}
 	path, id, err := plugin.Plan(cfg)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "publisher-nuget: %v\n", err)
-		return 1
+		return 1, nil
 	}
 	if cfg.DryRun {
 		_, _ = fmt.Fprintln(stderr, "[dry-run] publisher-nuget: no network request will be made")
 		_, _ = fmt.Fprintf(stdout, "package: %s %s\nfile: %q\n", id, cfg.Version, path)
-		return 0
+		return 0, nil
 	}
 	if err := execute(context.Background(), cfg, path); err != nil {
 		_, _ = fmt.Fprintf(stderr, "publisher-nuget: %v\n", err)
-		return 1
+		return 1, nil
 	}
 	_, _ = fmt.Fprintf(stdout, "publisher-nuget: published %s %s\n", id, cfg.Version)
-	return 0
+	return 0, []string{id + "@" + cfg.Version}
 }
