@@ -39,7 +39,7 @@ func TestDryRunDoesNotPublish(t *testing.T) {
 	env := map[string]string{"SEMREL_PLUGIN_FILE": path, "SEMREL_VERSION": "1.2.3", "SEMREL_DRY_RUN": "true"}
 	var out, errOut bytes.Buffer
 	called := false
-	code := run(&out, &errOut, func(key string) string { return env[key] }, func(context.Context, plugin.Config, string) error {
+	code, _ := run(&out, &errOut, func(key string) string { return env[key] }, func(context.Context, plugin.Config, string) error {
 		called = true
 		return nil
 	})
